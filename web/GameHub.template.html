@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>GameHub · 我的游戏仓库</title>
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<script>
+if (location.pathname.toLowerCase().indexOf('gamehub.template.html') !== -1) {
+  location.replace('GameHub.html');
+}
+</script>
+<style>
+:root {
+  --bg: #0d0f13;
+  --surface: #151920;
+  --surface-2: #1c222c;
+  --surface-3: #242c38;
+  --border: #2a3240;
+  --text: #edf1f7;
+  --muted: #98a1b0;
+  --accent: #f2b441;
+  --accent-ink: #1a1408;
+  --steam: #5aa9e6;
+  --epic: #ff5c52;
+  --bnet: #27b7ff;
+  --danger: #e5534b;
+  --radius: 8px;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+.svg-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--border);
+  background: rgba(13, 15, 19, 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.topbar-inner {
+  max-width: 1400px;
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #141a23;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.brand-sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.top-stats {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stat-pill b,
+.stat-pill strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.stat-pill .accent {
+  color: var(--accent);
+}
+
+.toolbar {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.toolbar-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 440px;
+  min-width: 220px;
+}
+
+.search-box .icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  height: 38px;
+  padding: 0 38px 0 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.search-box input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(242, 180, 65, 0.16);
+}
+
+.search-box input::placeholder {
+  color: var(--muted);
+}
+
+#clear-search {
+  position: absolute;
+  right: 6px;
+  top: 5px;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.segmented button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button.active {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.segmented .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.dot.steam {
+  background: var(--steam);
+}
+
+.dot.epic {
+  background: var(--epic);
+}
+
+.dot.battlenet {
+  background: var(--bnet);
+}
+
+.toolbar select {
+  height: 38px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+
+.toolbar select:focus {
+  border-color: var(--accent);
+}
+
+.icon-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.icon-group .icon-btn.active {
+  background: var(--surface-3);
+  color: var(--accent);
+}
+
+.summary {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 24px 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.summary-item b {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 24px 40px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: #3a4454;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.card:focus-within {
+  border-color: var(--accent);
+}
+
+.card.missing {
+  border-color: rgba(229, 83, 75, 0.55);
+}
+
+.cover {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background: #10131a;
+  overflow: hidden;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+@media (hover: hover) {
+  .card:hover .cover img {
+    transform: scale(1.03);
+  }
+}
+
+.cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cover-fallback.steam {
+  background: linear-gradient(145deg, #1a3242, #0d1a24);
+}
+
+.cover-fallback.epic {
+  background: linear-gradient(145deg, #44241f, #21100e);
+}
+
+.cover-fallback.battlenet {
+  background: linear-gradient(145deg, #173643, #0c1e26);
+}
+
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(10, 12, 16, 0.82);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.card.platform-steam .badge::before {
+  background: var(--steam);
+}
+
+.card.platform-epic .badge::before {
+  background: var(--epic);
+}
+
+.card.platform-battlenet .badge::before {
+  background: var(--bnet);
+}
+
+.missing-flag {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(229, 83, 75, 0.88);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  flex: 1;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-head-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-platform {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fav-btn {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.fav-btn.active {
+  color: var(--accent);
+}
+
+.card-path {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-path.missing {
+  border-color: rgba(229, 83, 75, 0.45);
+  color: var(--danger);
+}
+
+.card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-ghost {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.grid.list {
+  grid-template-columns: 1fr;
+}
+
+.grid.list .card {
+  flex-direction: row;
+}
+
+.grid.list .cover {
+  width: 112px;
+  min-height: 150px;
+  aspect-ratio: auto;
+  flex: none;
+}
+
+.grid.list .card-body {
+  padding: 14px 16px;
+}
+
+.grid.list .card-actions {
+  width: auto;
+  margin-left: auto;
+  align-self: center;
+}
+
+.empty {
+  margin-top: 4px;
+  padding: 56px 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty .icon {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+
+.empty h3 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 8, 11, 0.76);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  background: rgba(13, 15, 19, 0.82);
+}
+
+.modal-cover {
+  min-height: 100%;
+  background: #10131a;
+}
+
+.modal-cover img,
+.modal-cover .cover-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+}
+
+.modal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  min-width: 0;
+}
+
+.modal-platform {
+  position: static;
+  align-self: flex-start;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.modal-desc {
+  margin: 0;
+  color: var(--muted);
+}
+
+.modal-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.fact {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.fact dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fact dd {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.modal-actions .btn-primary,
+.modal-actions .btn-ghost {
+  min-width: 112px;
+}
+
+.modal-actions .btn-ghost.fav-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.modal-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(229, 83, 75, 0.45);
+  border-radius: var(--radius);
+  background: rgba(229, 83, 75, 0.08);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.modal-warning .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+footer {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 24px 28px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .topbar-inner {
+    height: auto;
+    min-height: 64px;
+    padding: 10px 16px;
+    align-items: flex-start;
+  }
+
+  .top-stats {
+    margin-left: 0;
+  }
+
+  .toolbar-inner {
+    padding: 12px 16px;
+  }
+
+  .summary {
+    padding: 14px 16px 0;
+  }
+
+  .content {
+    padding: 14px 16px 32px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .card-title {
+    font-size: 14px;
+  }
+
+  .card-body {
+    padding: 10px;
+  }
+
+  .card-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .info-btn {
+    display: none;
+  }
+
+  .grid.list .card {
+    flex-direction: column;
+  }
+
+  .grid.list .cover {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .grid.list .card-actions {
+    width: 100%;
+    margin-left: 0;
+    align-self: stretch;
+  }
+
+  .modal {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-cover img,
+  .modal-cover .cover-fallback {
+    min-height: 220px;
+  }
+
+  .modal-info {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .stat-pill:last-child {
+    display: none;
+  }
+
+  .toolbar-inner {
+    align-items: stretch;
+  }
+
+  .search-box {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .segmented button {
+    flex: 1;
+    padding: 0 6px;
+  }
+}
+</style>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true">
+  <symbol id="i-gamepad" viewBox="0 0 24 24">
+    <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>
+    <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.152A4 4 0 0 0 17.32 5z"/>
+  </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="7"/>
+    <path d="m21 21-4.35-4.35"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24">
+    <path d="M18 6 6 18M6 6l12 12"/>
+  </symbol>
+  <symbol id="i-star" viewBox="0 0 24 24">
+    <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+  </symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24">
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24">
+    <polygon points="6 3 20 12 6 21 6 3"/>
+  </symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="7" height="7" rx="1"/>
+    <rect x="14" y="3" width="7" height="7" rx="1"/>
+    <rect x="3" y="14" width="7" height="7" rx="1"/>
+    <rect x="14" y="14" width="7" height="7" rx="1"/>
+  </symbol>
+  <symbol id="i-list" viewBox="0 0 24 24">
+    <path d="M8 6h13M8 12h13M8 18h13"/>
+    <path d="M3 6h.01M3 12h.01M3 18h.01"/>
+  </symbol>
+  <symbol id="i-info" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 16v-4M12 8h.01"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24">
+    <rect x="9" y="9" width="13" height="13" rx="2"/>
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24">
+    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+    <path d="M12 9v4M12 17h.01"/>
+  </symbol>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo"><img class="brand-logo-img" src="../assets/icon.png" alt=""></div>
+      <div class="brand-text">
+        <h1 class="brand-name">GameHub</h1>
+        <p class="brand-sub">本地已安装游戏库</p>
+      </div>
+    </div>
+    <div class="top-stats">
+      <span class="stat-pill"><b id="stat-count">__STAT_COUNT__</b> 款游戏</span>
+      <span class="stat-pill"><b class="accent" id="stat-size">__STAT_SIZE__</b> 总占用</span>
+      <span class="stat-pill">更新 <b id="stat-scan">__STAT_SCAN__</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="toolbar">
+    <div class="toolbar-inner">
+      <div class="search-box">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="search" type="search" placeholder="搜索游戏" autocomplete="off" aria-label="搜索游戏">
+        <button class="icon-btn" id="clear-search" hidden aria-label="清空搜索"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="segmented" id="platform-filter" role="group" aria-label="平台筛选">
+        <button data-platform="all" class="active">全部</button>
+        <button data-platform="steam"><span class="dot steam"></span>Steam</button>
+        <button data-platform="epic"><span class="dot epic"></span>Epic</button>
+        <button data-platform="battlenet"><span class="dot battlenet"></span>战网</button>
+      </div>
+      <select id="sort" aria-label="排序方式">
+        <option value="recent">最近玩过</option>
+        <option value="title">按名称</option>
+        <option value="size">按大小</option>
+        <option value="platform">按平台</option>
+      </select>
+      <div class="icon-group" role="group" aria-label="视图切换">
+        <button class="icon-btn active" data-view="grid" aria-label="网格视图"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg></button>
+        <button class="icon-btn" data-view="list" aria-label="列表视图"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="summary" id="summary"></section>
+
+  <section class="content">
+    <div class="grid" id="grid">__GAMES_CARDS__</div>
+    <div class="empty" id="empty" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+      <h3>没有匹配的游戏</h3>
+      <p>试试调整筛选条件。</p>
+    </div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="icon-btn modal-close" data-action="close-modal" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    <div class="modal-cover" id="modal-cover"></div>
+    <div class="modal-info">
+      <span class="badge modal-platform" id="modal-platform"></span>
+      <h2 class="modal-title" id="modal-title"></h2>
+      <p class="modal-desc" id="modal-desc"></p>
+      <div class="modal-facts" id="modal-facts"></div>
+      <div class="modal-warning" id="modal-warning" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg> 安装路径不存在，游戏可能已被移动。</div>
+      <div class="modal-actions">
+        <a class="btn btn-primary" id="modal-launch" href="#"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>启动</a>
+        <a class="btn btn-ghost" id="modal-folder" href="#"><svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>打开位置</a>
+        <button class="btn btn-ghost" id="modal-fav"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><span id="modal-fav-label">收藏</span></button>
+        <button class="btn btn-ghost" id="modal-copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>复制路径</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>GameHub</footer>
+
+<script>
+const DATA = /*__GAMES_JSON__*/;
+const GAMES = Array.isArray(DATA.games) ? DATA.games : [];
+const FAV_KEY = "gamehub:favorites";
+const platformLabel = {
+  steam: "Steam",
+  epic: "Epic",
+  battlenet: "战网"
+};
+
+let favorites = new Set();
+try {
+  favorites = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+} catch (e) {
+  favorites = new Set();
+}
+
+const state = {
+  platform: "all",
+  query: "",
+  sort: "recent",
+  view: "grid"
+};
+
+const grid = document.getElementById("grid");
+const summary = document.getElementById("summary");
+const empty = document.getElementById("empty");
+const modal = document.getElementById("modal");
+const searchInput = document.getElementById("search");
+const clearSearch = document.getElementById("clear-search");
+
+function esc(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function icon(name) {
+  return '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+}
+
+function fmtSize(bytes) {
+  if (!bytes || bytes <= 0) return "未知";
+  if (bytes >= 1024 ** 4) return (bytes / 1024 ** 4).toFixed(2) + " TB";
+  if (bytes >= 1024 ** 3) return (bytes / 1024 ** 3).toFixed(1) + " GB";
+  if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(0) + " MB";
+  return bytes + " B";
+}
+
+function fmtDate(ts) {
+  if (!ts) return "未记录";
+  const d = new Date(ts * 1000);
+  const pad = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
+function fileUrl(p) {
+  return "file:///" + encodeURI(p.replace(/\\/g, "/"))
+    .replace(/#/g, "%23")
+    .replace(/\?/g, "%3F")
+    .replace(/&/g, "%26");
+}
+
+function isFavorite(id) {
+  return favorites.has(id);
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(favorites)));
+  } catch (e) {
+    // localStorage unavailable in restricted file contexts
+  }
+}
+
+function coverContent(game) {
+  if (game.cover) {
+    return '<img src="' + esc(game.cover) + '" alt="" loading="lazy">';
+  }
+  return '<span class="cover-fallback ' + esc(game.platform) + '">' + esc(String(game.title || "?").trim().charAt(0)) + "</span>";
+}
+
+function card(game) {
+  const missing = game.path && !game.pathExists;
+  const fav = isFavorite(game.id);
+  const flag = missing
+    ? '<span class="missing-flag">路径缺失</span>'
+    : "";
+  const pathClass = missing ? " card-path missing" : " card-path";
+
+  return (
+    '<article class="card platform-' + esc(game.platform) + (missing ? " missing" : "") + '" data-id="' + esc(game.id) + '">' +
+      '<div class="cover">' + coverContent(game) +
+        '<span class="badge">' + esc(platformLabel[game.platform] || game.platform) + "</span>" +
+        flag +
+      "</div>" +
+      '<div class="card-body">' +
+        '<div class="card-head">' +
+          '<div class="card-head-main">' +
+            '<h2 class="card-title" title="' + esc(game.title) + '">' + esc(game.title || "未命名") + "</h2>" +
+            '<p class="card-platform">' + esc(platformLabel[game.platform] || game.platform) + "</p>" +
+          "</div>" +
+          '<button class="icon-btn fav-btn' + (fav ? " active" : "") + '" data-action="favorite" data-id="' + esc(game.id) + '" aria-label="收藏" aria-pressed="' + fav + '">' + icon("star") + "</button>" +
+        "</div>" +
+        '<p class="' + pathClass + '" title="' + esc(game.path) + '">' + esc(game.path || "未知路径") + "</p>" +
+        '<div class="card-meta">' +
+          "<span>" + esc(fmtSize(game.size)) + "</span>" +
+          "<span>最近 " + esc(fmtDate(game.lastPlayed)) + "</span>" +
+        "</div>" +
+        '<div class="card-actions">' +
+          '<a class="btn btn-primary" href="' + esc(game.launchUri || "#") + '">' + icon("play") + "启动</a>" +
+          '<a class="btn btn-ghost" href="' + (game.path ? esc(fileUrl(game.path)) : "#") + '">' + icon("folder") + "位置</a>" +
+          '<button class="icon-btn info-btn" data-action="info" data-id="' + esc(game.id) + '" aria-label="详情" title="详情">' + icon("info") + "</button>" +
+        "</div>" +
+      "</div>" +
+    "</article>"
+  );
+}
+
+function visibleGames() {
+  let list = GAMES;
+  if (state.platform !== "all") {
+    list = list.filter(g => g.platform === state.platform);
+  }
+  const q = state.query.trim().toLowerCase();
+  if (q) {
+    list = list.filter(g => {
+      return String(g.title || "").toLowerCase().includes(q) ||
+        String(g.path || "").toLowerCase().includes(q) ||
+        String(g.note || "").toLowerCase().includes(q);
+    });
+  }
+  if (state.sort === "title") {
+    list = [...list].sort((a, b) => String(a.title).localeCompare(String(b.title), "zh-CN"));
+  } else if (state.sort === "size") {
+    list = [...list].sort((a, b) => (b.size || 0) - (a.size || 0));
+  } else if (state.sort === "platform") {
+    list = [...list].sort((a, b) => String(a.platform).localeCompare(String(b.platform), "zh-CN"));
+  } else {
+    list = [...list].sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
+  }
+  return list;
+}
+
+function renderSummary() {
+  const all = GAMES.filter(g => g.kind !== "component");
+  const totalSize = all.reduce((sum, g) => sum + (g.size || 0), 0);
+  document.getElementById("stat-count").textContent = all.length;
+  document.getElementById("stat-size").textContent = fmtSize(totalSize);
+  document.getElementById("stat-scan").textContent = DATA.generatedAt
+    ? DATA.generatedAt.slice(5)
+    : "-";
+
+  summary.innerHTML = "";
+  for (const id of ["steam", "epic", "battlenet"]) {
+    const games = all.filter(g => g.platform === id);
+    const size = games.reduce((sum, g) => sum + (g.size || 0), 0);
+    const item = document.createElement("span");
+    item.className = "summary-item";
+    item.innerHTML = '<span class="dot ' + id + '"></span>' +
+      esc(platformLabel[id] || id) + " <b>" + games.length + "</b> 款 · " + esc(fmtSize(size));
+    summary.appendChild(item);
+  }
+}
+
+function render() {
+  const list = visibleGames();
+  grid.innerHTML = "";
+  for (const game of list) {
+    grid.insertAdjacentHTML("beforeend", card(game));
+  }
+  empty.hidden = list.length !== 0;
+  renderSummary();
+}
+
+function updateViewButtons() {
+  document.querySelectorAll("[data-view]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === state.view);
+  });
+  grid.classList.toggle("list", state.view === "list");
+}
+
+function fillModal(game) {
+  const missing = game.path && !game.pathExists;
+  modal.dataset.id = game.id;
+  document.getElementById("modal-cover").innerHTML = coverContent(game);
+  document.getElementById("modal-title").textContent = game.title || "未命名";
+  document.getElementById("modal-platform").textContent = platformLabel[game.platform] || game.platform;
+  document.getElementById("modal-platform").className = "badge modal-platform";
+  document.getElementById("modal-desc").textContent = game.note || "";
+
+  const facts = document.getElementById("modal-facts");
+  facts.innerHTML = "";
+  const rows = [
+    ["平台", platformLabel[game.platform] || game.platform],
+    ["安装大小", fmtSize(game.size)],
+    ["最近游玩", fmtDate(game.lastPlayed)],
+    ["路径", game.path || "未知"]
+  ];
+  for (const [label, value] of rows) {
+    const fact = document.createElement("div");
+    fact.className = "fact";
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    fact.append(dt, dd);
+    facts.appendChild(fact);
+  }
+
+  document.getElementById("modal-warning").hidden = !missing;
+  document.getElementById("modal-launch").href = game.launchUri || "#";
+  document.getElementById("modal-folder").href = game.path ? fileUrl(game.path) : "#";
+  const favBtn = document.getElementById("modal-fav");
+  const favLabel = document.getElementById("modal-fav-label");
+  const fav = isFavorite(game.id);
+  favBtn.classList.toggle("fav-active", fav);
+  favLabel.textContent = fav ? "已收藏" : "收藏";
+  document.getElementById("modal-copy").dataset.path = game.path || "";
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  modal.hidden = true;
+  document.body.style.overflow = "";
+}
+
+function copyText(text) {
+  if (!text) return;
+  const done = () => {
+    const label = document.getElementById("modal-copy");
+    label.textContent = "已复制";
+    setTimeout(() => {
+      label.innerHTML = icon("copy") + "复制路径";
+    }, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    done();
+  } catch (e) {
+    // ignore copy failures
+  }
+  ta.remove();
+}
+
+function setFavorite(id) {
+  if (favorites.has(id)) {
+    favorites.delete(id);
+  } else {
+    favorites.add(id);
+  }
+  saveFavorites();
+  if (modal.hidden === false && modal.dataset.id === id) {
+    fillModal(GAMES.find(g => g.id === id));
+  }
+  render();
+}
+
+document.getElementById("search").addEventListener("input", e => {
+  state.query = e.target.value;
+  clearSearch.hidden = !e.target.value;
+  render();
+});
+
+clearSearch.addEventListener("click", () => {
+  searchInput.value = "";
+  state.query = "";
+  clearSearch.hidden = true;
+  render();
+  searchInput.focus();
+});
+
+document.getElementById("platform-filter").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-platform]");
+  if (!btn) return;
+  state.platform = btn.dataset.platform;
+  document.querySelectorAll("#platform-filter button").forEach(b => {
+    b.classList.toggle("active", b === btn);
+  });
+  render();
+});
+
+document.getElementById("sort").addEventListener("change", e => {
+  state.sort = e.target.value;
+  render();
+});
+
+document.querySelectorAll("[data-view]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.view = btn.dataset.view;
+    updateViewButtons();
+  });
+});
+
+grid.addEventListener("click", e => {
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (!id) return;
+  if (btn.dataset.action === "favorite") {
+    setFavorite(id);
+  } else if (btn.dataset.action === "info") {
+    const game = GAMES.find(g => g.id === id);
+    if (game) fillModal(game);
+  }
+});
+
+document.querySelectorAll("[data-action='close-modal']").forEach(btn => {
+  btn.addEventListener("click", closeModal);
+});
+
+modal.addEventListener("click", e => {
+  if (e.target === modal) closeModal();
+});
+
+document.getElementById("modal-fav").addEventListener("click", () => {
+  if (modal.dataset.id) setFavorite(modal.dataset.id);
+});
+
+document.getElementById("modal-copy").addEventListener("click", e => {
+  copyText(e.currentTarget.dataset.path || "");
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if (!modal.hidden) {
+      closeModal();
+    } else if (document.activeElement === searchInput) {
+      searchInput.blur();
+    }
+    return;
+  }
+  if (e.key === "/" && document.activeElement !== searchInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    searchInput.focus();
+  }
+});
+
+updateViewButtons();
+render();
+</script>
+</body>
+</html>

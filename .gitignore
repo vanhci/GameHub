@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/
+web/cover/
+web/GameHub.html
+out/
+*.log
+*.tmp
+.DS_Store

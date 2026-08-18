@@ -1,0 +1,47 @@
+{
+  "name": "gamehub",
+  "productName": "GameHub",
+  "version": "1.0.0",
+  "description": "A unified Windows game library for Steam, Epic Games and Battle.net.",
+  "main": "main.js",
+  "author": "GameHub Contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win",
+    "scan": "node src/scanner/index.js"
+  },
+  "build": {
+    "appId": "com.gamehub.desktop",
+    "productName": "GameHub",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "README.md",
+      "LICENSE"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^43.4.0",
+    "electron-builder": "^26.15.3"
+  }
+}
