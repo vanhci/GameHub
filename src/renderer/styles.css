@@ -406,6 +406,12 @@ button {
   transition: transform 0.25s ease;
 }
 
+.cover img.cover-wide {
+  object-fit: contain;
+  padding: 10% 8%;
+  background: linear-gradient(180deg, #101827, #0b0f16 55%, #0d1420);
+}
+
 @media (hover: hover) {
   .card:hover .cover img {
     transform: scale(1.03);

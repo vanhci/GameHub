@@ -89,14 +89,61 @@ function findCachedCover(coverDir, slug) {
   return null;
 }
 
+async function fetchSteamCommunityCapsule(appId, coverDir, slug) {
+  const out = path.join(coverDir, slug + '.jpg');
+  if (fileExists(out)) {
+    return path.basename(out);
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let html;
+    try {
+      const response = await fetch('https://steamcommunity.com/app/' + appId + '/', {
+        headers: { 'User-Agent': 'Mozilla/5.0 GameHub' },
+        signal: controller.signal,
+        redirect: 'follow'
+      });
+      if (!response.ok) {
+        return null;
+      }
+      html = await response.text();
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const re = new RegExp(
+      'https://shared\\.(?:fastly|akamai)\\.steamstatic\\.com/store_item_assets/steam/apps/' +
+        appId + '/[^"\'\\s]+?/capsule_231x87\\.jpg',
+      'i'
+    );
+    const match = html.match(re);
+    if (!match) {
+      return null;
+    }
+    if (await downloadCover(match[0], out)) {
+      return path.basename(out);
+    }
+  } catch (err) {
+    return null;
+  }
+  return null;
+}
+
 async function ensureCoverForApp(appId, install, coverDir, slug) {
   const local = findCoverForApp(appId, install, coverDir, slug);
   if (local) {
-    return local;
+    return { cover: local, wide: false };
   }
   const cached = findCachedCover(coverDir, slug);
   if (cached) {
-    return cached;
+    return { cover: cached, wide: false };
+  }
+  const capsule = await fetchSteamCommunityCapsule(appId, coverDir, slug);
+  if (capsule) {
+    clearCoverFailure(coverDir, slug);
+    return { cover: capsule, wide: true };
   }
   if (!shouldRetryCover(coverDir, slug)) {
     return null;
@@ -110,7 +157,7 @@ async function ensureCoverForApp(appId, install, coverDir, slug) {
     const out = path.join(coverDir, slug + '.jpg');
     if (await downloadCover(url, out)) {
       clearCoverFailure(coverDir, slug);
-      return path.basename(out);
+      return { cover: path.basename(out), wide: false };
     }
   }
   markCoverFailure(coverDir, slug);
@@ -172,7 +219,9 @@ async function scanSteam({ coverDir }) {
       const kind = /Redistributables|Steamworks Shared/i.test(name) ? 'component' : 'game';
       const gamePath = installDir ? path.join(appsDir, 'common', installDir) : '';
       const slug = 'steam_' + appId;
-      const cover = await ensureCoverForApp(appId, install, coverDir, slug);
+      const coverResult = await ensureCoverForApp(appId, install, coverDir, slug);
+      const cover = coverResult ? coverResult.cover : null;
+      const coverWide = Boolean(coverResult && coverResult.wide);
 
       games.push({
         id: 'steam-' + appId,
@@ -186,6 +235,7 @@ async function scanSteam({ coverDir }) {
         installed: true,
         lastPlayed,
         cover,
+        coverWide,
         note: ''
       });
     }
