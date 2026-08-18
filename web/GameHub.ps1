@@ -86,6 +86,41 @@ function Get-SteamCoverByAppId {
     return $null
 }
 
+function Get-SteamCommunityCapsule {
+    param([string]$AppId, [string]$Slug)
+
+    $out = Join-Path $coverDir ($Slug + '.jpg')
+    if (Test-Path -LiteralPath $out) {
+        return 'cover/' + $Slug + '.jpg'
+    }
+
+    try {
+        $client = New-Object System.Net.Http.HttpClient
+        try {
+            $client.Timeout = [TimeSpan]::FromSeconds(15)
+            $client.DefaultRequestHeaders.UserAgent.ParseAdd('Mozilla/5.0 GameHub')
+            $html = $client.GetStringAsync('https://steamcommunity.com/app/' + $AppId + '/').GetAwaiter().GetResult()
+            $match = [regex]::Match(
+                $html,
+                'https://shared\.(?:fastly|akamai)\.steamstatic\.com/store_item_assets/steam/apps/' +
+                    $AppId + '/[^"'']+?/capsule_231x87\.jpg',
+                [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+            )
+            if (-not $match.Success) {
+                return $null
+            }
+            if (Get-RemoteCover -Url $match.Value -OutPath $out -Overwrite) {
+                return 'cover/' + $Slug + '.jpg'
+            }
+        } finally {
+            $client.Dispose()
+        }
+    } catch {
+        return $null
+    }
+    return $null
+}
+
 function Get-CoverIcon {
     param([string]$ExePath, [string]$Slug)
 
@@ -245,7 +280,11 @@ function New-GameCardHtml {
     $coverHtml = ''
     if ($Game.cover) {
         $coverSrc = [System.Net.WebUtility]::HtmlEncode([string]$Game.cover)
-        $coverHtml = '<img src="' + $coverSrc + '" alt="" loading="lazy">'
+        $wideClass = ''
+        if ($Game.coverWide) {
+            $wideClass = ' cover-wide'
+        }
+        $coverHtml = '<img class="cover-image' + $wideClass + '" src="' + $coverSrc + '" alt="" loading="lazy">'
     } else {
         $initial = if ($titleText.Trim().Length -gt 0) { $titleText.Trim().Substring(0, 1) } else { '?' }
         $initial = [System.Net.WebUtility]::HtmlEncode($initial)
@@ -364,6 +403,11 @@ foreach ($lib in $libraryFolders) {
         if (-not $cover) {
             $cover = Get-SteamCoverByAppId -AppId $appid -Slug $slug
         }
+        $coverWide = $false
+        if (-not $cover) {
+            $cover = Get-SteamCommunityCapsule -AppId $appid -Slug $slug
+            $coverWide = [bool]$cover
+        }
 
         $kind = 'game'
         if ($name -match 'Redistributables|Steamworks Shared') {
@@ -382,6 +426,7 @@ foreach ($lib in $libraryFolders) {
             launchUri  = 'steam://rungameid/' + $appid
             lastPlayed = $lastPlayed
             cover      = $cover
+            coverWide  = $coverWide
             note       = ''
         }
     }

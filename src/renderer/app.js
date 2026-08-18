@@ -81,7 +81,9 @@ function saveFavorites() {
 function coverContent(game) {
   const src = coverUrl(game.cover);
   if (src) {
-    return '<img src="' + esc(src) + '" alt="" loading="lazy" data-cover-id="' + esc(game.id) + '">';
+    const wideClass = game.coverWide ? " cover-wide" : "";
+    return '<img class="cover-image' + wideClass + '" src="' + esc(src) +
+      '" alt="" loading="lazy" data-cover-id="' + esc(game.id) + '">';
   }
   return fallbackContent(game);
 }
