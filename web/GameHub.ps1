@@ -219,7 +219,6 @@ function Write-BattleNetLauncher {
         [string]$ExecutablePath,
         [string]$ClientPath,
         [string]$Uid,
-        [string]$GamePath,
         [string]$Name
     )
 
@@ -232,26 +231,24 @@ function Write-BattleNetLauncher {
     $name = 'launch_battlenet_' + ($Name -replace '[^a-zA-Z0-9]+', '_') + '.cmd'
     $out = Join-Path $root $name
 
-    if ($ExecutablePath -and (Test-Path -LiteralPath $ExecutablePath)) {
-        $escapedExe = $ExecutablePath.Replace('"', '""')
+    if ($ClientPath -and (Test-Path -LiteralPath $ClientPath)) {
+        $escapedClient = $ClientPath.Replace("'", "''")
+        $script = "`$client='$escapedClient'; if (-not (Get-Process -Name 'Battle.net' -ErrorAction SilentlyContinue)) { Start-Process -FilePath `$client | Out-Null; Start-Sleep -Seconds 5 }; & `$client '--exec=launch $Uid'"
         $content = '@echo off' + "`r`n" +
-            'start "" "' + $escapedExe + '" -launcherlogin -uid ' + $Uid + "`r`n"
+            'powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $script + '"' + "`r`n"
         [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
         return $name
     }
 
-    if (-not $ClientPath) {
-        return $null
+    if ($ExecutablePath -and (Test-Path -LiteralPath $ExecutablePath)) {
+        $escapedExe = $ExecutablePath.Replace('"', '""')
+        $content = '@echo off' + "`r`n" +
+            'start "" "' + $escapedExe + '" -launch -uid ' + $Uid + "`r`n"
+        [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
+        return $name
     }
-    $escapedClient = $ClientPath.Replace('"', '""')
-    $gamePathArg = ''
-    if ($GamePath) {
-        $gamePathArg = ' --gamepath="' + $GamePath.Replace('"', '""') + '"'
-    }
-    $content = '@echo off' + "`r`n" +
-        'start "" "' + $escapedClient + '" --game="' + $Uid + '"' + $gamePathArg + "`r`n"
-    [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
-    return $name
+
+    return $null
 }
 
 $epicSlugByNamespace = @{
@@ -645,15 +642,15 @@ if (Test-Path -LiteralPath $aggregatePath) {
                 $gameExe = $candidateExe
             }
         }
-        if ($gameExe) {
-            $launchCommand = '"' + $gameExe + '" -launcherlogin -uid ' + $launchUid
-            $launchScript = Write-BattleNetLauncher -ExecutablePath $gameExe -Uid $launchUid -Name $product.product_id
-        } elseif ($battleNetClientPath) {
-            $launchCommand = '"' + $battleNetClientPath + '" --game="' + $launchUid + '"'
-            if ($gamePath) {
-                $launchCommand += ' --gamepath="' + $gamePath + '"'
-            }
-            $launchScript = Write-BattleNetLauncher -ClientPath $battleNetClientPath -Uid $launchUid -GamePath $gamePath -Name $product.product_id
+        $launchScript = Write-BattleNetLauncher -ExecutablePath $gameExe -ClientPath $battleNetClientPath -Uid $launchUid -Name $product.product_id
+        if ($battleNetClientPath) {
+            $escapedClient = $battleNetClientPath.Replace("'", "''")
+            $inner = "& '$escapedClient' '--exec=launch $launchUid'"
+            $launchCommand = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "' + $inner + '"'
+        } elseif ($gameExe) {
+            $launchCommand = '"' + $gameExe + '" -launch -uid ' + $launchUid
+        } else {
+            $launchCommand = ''
         }
 
         $battleNetGames += [PSCustomObject]@{
