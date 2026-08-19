@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-gemini/
+dist-fixed/
 data/
 web/cover/
 web/GameHub.html
