@@ -37,14 +37,19 @@ const BATTLE_NET_LAUNCH = {
 
 function battleNetLaunchCommand(productId, gamePath, clientPath) {
   const launch = BATTLE_NET_LAUNCH[productId];
+  const uid = launch ? launch.uid : productId;
+  if (clientPath) {
+    const escapedClient = String(clientPath).replace(/'/g, "''");
+    const script =
+      "$client='" + escapedClient + "'; " +
+      "if (-not (Get-Process -Name 'Battle.net' -ErrorAction SilentlyContinue)) { " +
+      "Start-Process -FilePath $client | Out-Null; Start-Sleep -Seconds 5 }; " +
+      "& $client '--exec=launch " + uid + "'";
+    return 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "' + script + '"';
+  }
   const exePath = launch && gamePath ? path.join(gamePath, launch.exe) : '';
   if (exePath && fileExists(exePath)) {
-    return '"' + exePath + '" -launcherlogin -uid ' + launch.uid;
-  }
-  if (clientPath) {
-    const uid = launch ? launch.uid : productId;
-    const gamePathArg = gamePath ? ' --gamepath="' + gamePath + '"' : '';
-    return '"' + clientPath + '" --game="' + uid + '"' + gamePathArg;
+    return '"' + exePath + '" -launch -uid ' + uid;
   }
   return '';
 }
