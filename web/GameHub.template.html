@@ -1191,15 +1191,18 @@ function visibleGames() {
         String(g.note || "").toLowerCase().includes(q);
     });
   }
-  if (state.sort === "title") {
-    list = [...list].sort((a, b) => String(a.title).localeCompare(String(b.title), "zh-CN"));
-  } else if (state.sort === "size") {
-    list = [...list].sort((a, b) => (b.size || 0) - (a.size || 0));
-  } else if (state.sort === "platform") {
-    list = [...list].sort((a, b) => String(a.platform).localeCompare(String(b.platform), "zh-CN"));
-  } else {
-    list = [...list].sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
-  }
+  const secondarySort = state.sort === "title"
+    ? (a, b) => String(a.title).localeCompare(String(b.title), "zh-CN")
+    : state.sort === "size"
+    ? (a, b) => (b.size || 0) - (a.size || 0)
+    : state.sort === "platform"
+    ? (a, b) => String(a.platform).localeCompare(String(b.platform), "zh-CN")
+    : (a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0);
+  list = [...list].sort((a, b) =>
+    (Number(isFavorite(b.id)) - Number(isFavorite(a.id))) ||
+    (Number(b.installed) - Number(a.installed)) ||
+    secondarySort(a, b)
+  );
   return list;
 }
 

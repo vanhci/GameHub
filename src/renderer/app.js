@@ -155,7 +155,9 @@ function visibleGames() {
     ? (a, b) => String(a.platform).localeCompare(String(b.platform), "zh-CN")
     : (a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0);
   list = [...list].sort((a, b) =>
-    (Number(b.installed) - Number(a.installed)) || secondarySort(a, b)
+    (Number(isFavorite(b.id)) - Number(isFavorite(a.id))) ||
+    (Number(b.installed) - Number(a.installed)) ||
+    secondarySort(a, b)
   );
   return list;
 }
