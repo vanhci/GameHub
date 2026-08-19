@@ -32,7 +32,7 @@ GameHub 是一个 Windows 本地游戏库，把 Steam、Epic Games、Battle.net 
 | --- | --- | --- |
 | Steam | 所有库目录下的 `steamapps/appmanifest_*.acf` | `steam://rungameid/<appid>` |
 | Epic Games | `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` | `com.epicgames.launcher://apps/...` |
-| Battle.net | `C:\ProgramData\Battle.net\Agent\aggregate.json` | 唤起战网客户端执行 `--exec=launch <uid>` |
+| Battle.net | `C:\ProgramData\Battle.net\Agent\aggregate.json` | 经由战网客户端 `--exec="launch <code>"` 登录会话启动 |
 
 ## 快速开始
 
@@ -109,9 +109,9 @@ GameHub/
 
 说明游戏清单还在，但安装目录已经被移动或删除。检查该游戏的安装路径，或把游戏重新装回对应位置后重新扫描。
 
-### 战网游戏点“启动”只打开了战网客户端
+### 战网游戏点“启动”提示无法通过战网服务进行登录
 
-`battlenet://game/<product_id>` 和 `Battle.net.exe --game=<uid>` 在 Windows 上只负责唤起并选中游戏，不会真正进入游戏。现在 GameHub 会调用 `Battle.net.exe --exec=launch <uid>`，让客户端走它自己的 LaunchBinary 流程拉起游戏本体。Web 版会随扫描生成 `launch_battlenet_*.cmd` 启动器，Electron 版也会自动使用同一套命令。
+`battlenet://game/<product_id>` 和直接调用游戏本体 `Hearthstone.exe -launch -uid hs_beta` 拿不到战网客户端的登录会话，所以游戏会拒绝登录。现在 GameHub 会先确保战网客户端在线，再调用 `Battle.net.exe --exec="launch WTCG"` 这类命令，让战网客户端像点击“开始游戏”一样带上账号令牌启动游戏。Web 版会随扫描生成 `launch_battlenet_*.cmd` 启动器，Electron 版也会自动使用同一套命令。
 
 ### 某个游戏没有封面
 

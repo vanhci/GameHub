@@ -207,48 +207,58 @@ function Find-BattleNetClientPath {
     return $null
 }
 
-$battleNetLauncher = @{
-    'hsb' = @{ Uid = 'hs_beta'; Exe = 'Hearthstone.exe' }
-    'pro' = @{ Uid = 'prometheus'; Exe = '_retail_\Overwatch.exe' }
-    'wow' = @{ Uid = 'wow'; Exe = '_retail_\WoW.exe' }
-    'wow_classic' = @{ Uid = 'wow_classic'; Exe = '_classic_\WoWClassic.exe' }
+$battleNetExecCode = @{
+    'hsb' = 'WTCG'
+    'pro' = 'Pro'
+    'wow' = 'WoW'
+    'wow_classic' = 'WoWC'
+    'hots' = 'Hero'
+    'sc2' = 'S2'
+    'scr' = 'S1'
+    'd3' = 'D3'
+    'd4' = 'Fen'
+    'd2r' = 'OSI'
+    'di' = 'ANBS'
+    'w1' = 'W1'
+    'w1r' = 'W1R'
+    'w2' = 'W2'
+    'w2r' = 'W2R'
+    'w3' = 'W3'
+}
+
+function New-BattleNetLaunchScript {
+    param(
+        [string]$ClientPath,
+        [string]$Code
+    )
+
+    if (-not $Code -or -not $ClientPath) {
+        return $null
+    }
+    $escapedClient = $ClientPath.Replace("'", "''")
+    return "`$client='$escapedClient'; if (-not (Get-Process -Name 'Battle.net' -ErrorAction SilentlyContinue)) { Start-Process -FilePath `$client | Out-Null; Start-Sleep -Seconds 8 }; `$arg='--exec=' + [char]34 + 'launch $Code' + [char]34; Start-Process -FilePath `$client -ArgumentList `$arg"
 }
 
 function Write-BattleNetLauncher {
     param(
-        [string]$ExecutablePath,
         [string]$ClientPath,
-        [string]$Uid,
+        [string]$Code,
         [string]$Name
     )
 
-    if (-not $Name) {
-        $Name = $Uid
-    }
-    if (-not $Uid) {
+    if (-not $Name -or -not $Code -or -not $ClientPath -or -not (Test-Path -LiteralPath $ClientPath)) {
         return $null
     }
     $name = 'launch_battlenet_' + ($Name -replace '[^a-zA-Z0-9]+', '_') + '.cmd'
     $out = Join-Path $root $name
-
-    if ($ClientPath -and (Test-Path -LiteralPath $ClientPath)) {
-        $escapedClient = $ClientPath.Replace("'", "''")
-        $script = "`$client='$escapedClient'; if (-not (Get-Process -Name 'Battle.net' -ErrorAction SilentlyContinue)) { Start-Process -FilePath `$client | Out-Null; Start-Sleep -Seconds 5 }; & `$client '--exec=launch $Uid'"
-        $content = '@echo off' + "`r`n" +
-            'powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $script + '"' + "`r`n"
-        [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
-        return $name
+    $script = New-BattleNetLaunchScript -ClientPath $ClientPath -Code $Code
+    if (-not $script) {
+        return $null
     }
-
-    if ($ExecutablePath -and (Test-Path -LiteralPath $ExecutablePath)) {
-        $escapedExe = $ExecutablePath.Replace('"', '""')
-        $content = '@echo off' + "`r`n" +
-            'start "" "' + $escapedExe + '" -launch -uid ' + $Uid + "`r`n"
-        [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
-        return $name
-    }
-
-    return $null
+    $content = '@echo off' + "`r`n" +
+        'powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + $script + '"' + "`r`n"
+    [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
+    return $name
 }
 
 $epicSlugByNamespace = @{
@@ -633,24 +643,13 @@ if (Test-Path -LiteralPath $aggregatePath) {
         }
         $launchCommand = ''
         $launchScript = $null
-        $entry = $battleNetLauncher[$product.product_id]
-        $launchUid = if ($entry) { $entry.Uid } else { $product.product_id }
-        $gameExe = $null
-        if ($entry -and $gamePath) {
-            $candidateExe = Join-Path $gamePath $entry.Exe
-            if (Test-Path -LiteralPath $candidateExe) {
-                $gameExe = $candidateExe
+        $code = $battleNetExecCode[$product.product_id]
+        if ($battleNetClientPath -and $code) {
+            $inner = New-BattleNetLaunchScript -ClientPath $battleNetClientPath -Code $code
+            if ($inner) {
+                $launchCommand = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "' + $inner + '"'
+                $launchScript = Write-BattleNetLauncher -ClientPath $battleNetClientPath -Code $code -Name $product.product_id
             }
-        }
-        $launchScript = Write-BattleNetLauncher -ExecutablePath $gameExe -ClientPath $battleNetClientPath -Uid $launchUid -Name $product.product_id
-        if ($battleNetClientPath) {
-            $escapedClient = $battleNetClientPath.Replace("'", "''")
-            $inner = "& '$escapedClient' '--exec=launch $launchUid'"
-            $launchCommand = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "' + $inner + '"'
-        } elseif ($gameExe) {
-            $launchCommand = '"' + $gameExe + '" -launch -uid ' + $launchUid
-        } else {
-            $launchCommand = ''
         }
 
         $battleNetGames += [PSCustomObject]@{

@@ -16,42 +16,44 @@ const COMMON_CLIENT_PATHS = [
   'C:\\Program Files\\Battle.net\\Battle.net.exe'
 ];
 
-const BATTLE_NET_LAUNCH = {
-  hsb: {
-    uid: 'hs_beta',
-    exe: 'Hearthstone.exe'
-  },
-  pro: {
-    uid: 'prometheus',
-    exe: path.join('_retail_', 'Overwatch.exe')
-  },
-  wow: {
-    uid: 'wow',
-    exe: path.join('_retail_', 'WoW.exe')
-  },
-  wow_classic: {
-    uid: 'wow_classic',
-    exe: path.join('_classic_', 'WoWClassic.exe')
-  }
+// Battle.net's --exec command needs the internal product code, not the
+// agent uid from aggregate.json. These codes come from the Battle.net client
+// launch table used by the official "开始游戏" button.
+const BATTLE_NET_EXEC_CODE = {
+  hsb: 'WTCG',
+  pro: 'Pro',
+  wow: 'WoW',
+  wow_classic: 'WoWC',
+  hots: 'Hero',
+  sc2: 'S2',
+  scr: 'S1',
+  d3: 'D3',
+  d4: 'Fen',
+  d2r: 'OSI',
+  di: 'ANBS',
+  w1: 'W1',
+  w1r: 'W1R',
+  w2: 'W2',
+  w2r: 'W2R',
+  w3: 'W3'
 };
 
-function battleNetLaunchCommand(productId, gamePath, clientPath) {
-  const launch = BATTLE_NET_LAUNCH[productId];
-  const uid = launch ? launch.uid : productId;
-  if (clientPath) {
-    const escapedClient = String(clientPath).replace(/'/g, "''");
-    const script =
-      "$client='" + escapedClient + "'; " +
-      "if (-not (Get-Process -Name 'Battle.net' -ErrorAction SilentlyContinue)) { " +
-      "Start-Process -FilePath $client | Out-Null; Start-Sleep -Seconds 5 }; " +
-      "& $client '--exec=launch " + uid + "'";
-    return 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "' + script + '"';
+function battleNetLaunchCommand(productId, clientPath) {
+  if (!clientPath) {
+    return '';
   }
-  const exePath = launch && gamePath ? path.join(gamePath, launch.exe) : '';
-  if (exePath && fileExists(exePath)) {
-    return '"' + exePath + '" -launch -uid ' + uid;
+  const code = BATTLE_NET_EXEC_CODE[productId];
+  if (!code) {
+    return '';
   }
-  return '';
+  const escapedClient = String(clientPath).replace(/'/g, "''");
+  const script =
+    "$client='" + escapedClient + "'; " +
+    "if (-not (Get-Process -Name 'Battle.net' -ErrorAction SilentlyContinue)) { " +
+    "Start-Process -FilePath $client | Out-Null; Start-Sleep -Seconds 8 }; " +
+    "$arg='--exec=' + [char]34 + 'launch " + code + "' + [char]34; " +
+    'Start-Process -FilePath $client -ArgumentList $arg';
+  return 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "' + script + '"';
 }
 
 function queryRunningClientPath() {
@@ -164,7 +166,7 @@ async function scanBattleNet({ coverDir, aggregatePath = DEFAULT_AGGREGATE_PATH 
       ? Math.floor(Number(product.last_played_timestamp) / 1000)
       : 0;
     const launchUri = product.launch_uri || ('battlenet://game/' + product.product_id);
-    const launchCommand = battleNetLaunchCommand(product.product_id, gamePath, clientPath);
+    const launchCommand = battleNetLaunchCommand(product.product_id, clientPath);
 
     games.push({
       id: 'battlenet-' + product.product_id,
