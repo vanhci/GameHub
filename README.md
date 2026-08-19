@@ -10,6 +10,10 @@ GameHub 是一个 Windows 本地游戏库，把 Steam、Epic Games、Battle.net 
 ![Platform](https://img.shields.io/badge/platform-Windows-0078d4)
 ![Runtime](https://img.shields.io/badge/runtime-Electron-47848f)
 
+## 截图
+
+![GameHub 主界面](assets/screenshot.png)
+
 ## 功能
 
 - 只展示已安装游戏：Steam、Epic、战网各自从本机清单文件读取，不依赖账号登录
