@@ -124,7 +124,7 @@ function card(game) {
           "<span>最近 " + esc(fmtDate(game.lastPlayed)) + "</span>" +
         "</div>" +
         '<div class="card-actions">' +
-          '<button class="btn btn-primary" data-action="launch" data-uri="' + esc(game.launchUri || "") + '">' + icon("play") + "启动</button>" +
+          '<button class="btn btn-primary" data-action="launch" data-uri="' + esc(game.launchUri || "") + '" data-command="' + esc(game.launchCommand || "") + '">' + icon("play") + "启动</button>" +
           folderButton +
           '<button class="icon-btn info-btn" data-action="info" data-id="' + esc(game.id) + '" aria-label="详情" title="详情">' + icon("info") + "</button>" +
         "</div>" +
@@ -345,7 +345,10 @@ grid.addEventListener("click", async e => {
     return;
   }
   if (btn.dataset.action === "launch") {
-    const result = await api.launch(btn.dataset.uri);
+    const result = await api.launch({
+      uri: btn.dataset.uri,
+      command: btn.dataset.command || ""
+    });
     showToast(result && result.ok ? "已交给平台启动" : "操作失败");
     return;
   }
@@ -380,8 +383,10 @@ modal.addEventListener("click", e => {
 
 document.getElementById("modal-launch").addEventListener("click", () => {
   if (currentGame) {
-    const uri = currentGame.launchUri;
-    api.launch(uri).then(result => {
+    api.launch({
+      uri: currentGame.launchUri,
+      command: currentGame.launchCommand || ""
+    }).then(result => {
       showToast(result && result.ok ? "已交给平台启动" : "操作失败");
     });
   }

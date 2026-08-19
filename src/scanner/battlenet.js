@@ -1,4 +1,5 @@
 const path = require('path');
+const { execFileSync } = require('child_process');
 const {
   fileExists,
   dirExists,
@@ -9,6 +10,102 @@ const {
 } = require('./util');
 
 const DEFAULT_AGGREGATE_PATH = 'C:\\ProgramData\\Battle.net\\Agent\\aggregate.json';
+const COMMON_CLIENT_PATHS = [
+  'E:\\Battle.net\\Battle.net.exe',
+  'C:\\Program Files (x86)\\Battle.net\\Battle.net.exe',
+  'C:\\Program Files\\Battle.net\\Battle.net.exe'
+];
+
+const BATTLE_NET_LAUNCH = {
+  hsb: {
+    uid: 'hs_beta',
+    exe: 'Hearthstone.exe'
+  },
+  pro: {
+    uid: 'prometheus',
+    exe: path.join('_retail_', 'Overwatch.exe')
+  },
+  wow: {
+    uid: 'wow',
+    exe: path.join('_retail_', 'WoW.exe')
+  },
+  wow_classic: {
+    uid: 'wow_classic',
+    exe: path.join('_classic_', 'WoWClassic.exe')
+  }
+};
+
+function battleNetLaunchCommand(productId, gamePath, clientPath) {
+  const launch = BATTLE_NET_LAUNCH[productId];
+  const exePath = launch && gamePath ? path.join(gamePath, launch.exe) : '';
+  if (exePath && fileExists(exePath)) {
+    return '"' + exePath + '" -launcherlogin -uid ' + launch.uid;
+  }
+  if (clientPath) {
+    const uid = launch ? launch.uid : productId;
+    const gamePathArg = gamePath ? ' --gamepath="' + gamePath + '"' : '';
+    return '"' + clientPath + '" --game="' + uid + '"' + gamePathArg;
+  }
+  return '';
+}
+
+function queryRunningClientPath() {
+  const script =
+    "Get-CimInstance Win32_Process -Filter \"Name='Battle.net.exe'\" | " +
+    "Select-Object -First 1 -ExpandProperty ExecutablePath";
+  try {
+    const output = execFileSync('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      script
+    ], {
+      encoding: 'utf8',
+      timeout: 15000,
+      windowsHide: true
+    }).trim();
+    return output || null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function queryRegistryClientPath() {
+  const keys = [
+    'HKLM\\SOFTWARE\\WOW6432Node\\Blizzard Entertainment\\Battle.net',
+    'HKLM\\SOFTWARE\\Blizzard Entertainment\\Battle.net',
+    'HKCU\\SOFTWARE\\Blizzard Entertainment\\Battle.net'
+  ];
+  for (const key of keys) {
+    try {
+      const output = execFileSync('reg.exe', ['query', key, '/v', 'InstallPath'], {
+        encoding: 'utf8',
+        timeout: 10000,
+        windowsHide: true
+      });
+      const match = output.match(/InstallPath\s+REG_SZ\s+(.+)/i);
+      if (!match) {
+        continue;
+      }
+      const exe = path.join(match[1].trim(), 'Battle.net.exe');
+      if (fileExists(exe)) {
+        return exe;
+      }
+    } catch (err) {
+      // registry key or value missing
+    }
+  }
+  return null;
+}
+
+function findBattleNetClientPath() {
+  return (
+    queryRunningClientPath() ||
+    COMMON_CLIENT_PATHS.find(fileExists) ||
+    queryRegistryClientPath() ||
+    null
+  );
+}
 
 function coverExtensionFromUrl(url) {
   try {
@@ -47,6 +144,7 @@ async function scanBattleNet({ coverDir, aggregatePath = DEFAULT_AGGREGATE_PATH 
   }
 
   const games = [];
+  const clientPath = findBattleNetClientPath();
   for (const product of aggregate.installed || []) {
     if (!product.product_id) {
       continue;
@@ -61,6 +159,7 @@ async function scanBattleNet({ coverDir, aggregatePath = DEFAULT_AGGREGATE_PATH 
       ? Math.floor(Number(product.last_played_timestamp) / 1000)
       : 0;
     const launchUri = product.launch_uri || ('battlenet://game/' + product.product_id);
+    const launchCommand = battleNetLaunchCommand(product.product_id, gamePath, clientPath);
 
     games.push({
       id: 'battlenet-' + product.product_id,
@@ -71,6 +170,8 @@ async function scanBattleNet({ coverDir, aggregatePath = DEFAULT_AGGREGATE_PATH 
       path: gamePath,
       pathExists: gamePath ? dirExists(gamePath) : false,
       launchUri,
+      launchCommand,
+      launchClient: clientPath || '',
       installed: true,
       lastPlayed,
       cover,

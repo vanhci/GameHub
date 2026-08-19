@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow, ipcMain, shell, Menu, protocol, net } = require('electron');
+const { exec } = require('child_process');
 const { pathToFileURL } = require('url');
 const { scanGames } = require('./src/scanner');
 
@@ -90,11 +91,23 @@ ipcMain.handle('gamehub:scan', async () => {
   }
 });
 
-ipcMain.handle('gamehub:launch', async (event, uri) => {
-  if (!uri || typeof uri !== 'string') {
-    return { ok: false, error: 'empty uri' };
+ipcMain.handle('gamehub:launch', async (event, payload) => {
+  const uri = typeof payload === 'string' ? payload : (payload && payload.uri);
+  const command = payload && typeof payload === 'object' ? payload.command : '';
+  if (!uri && !command) {
+    return { ok: false, error: 'empty launch target' };
   }
   try {
+    if (command) {
+      const child = exec(command, {
+        windowsHide: true
+      });
+      child.on('error', err => {
+        console.error('launch command failed:', err);
+      });
+      child.unref();
+      return { ok: true };
+    }
     await shell.openExternal(uri);
     return { ok: true };
   } catch (err) {

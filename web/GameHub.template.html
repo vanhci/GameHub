@@ -1147,6 +1147,7 @@ function card(game) {
     ? '<span class="missing-flag">路径缺失</span>'
     : "";
   const pathClass = missing ? " card-path missing" : " card-path";
+  const launchHref = game.launchScript || game.launchUri || "#";
 
   return (
     '<article class="card platform-' + esc(game.platform) + (missing ? " missing" : "") + '" data-id="' + esc(game.id) + '">' +
@@ -1168,7 +1169,7 @@ function card(game) {
           "<span>最近 " + esc(fmtDate(game.lastPlayed)) + "</span>" +
         "</div>" +
         '<div class="card-actions">' +
-          '<a class="btn btn-primary" href="' + esc(game.launchUri || "#") + '">' + icon("play") + "启动</a>" +
+          '<a class="btn btn-primary" href="' + esc(launchHref) + '">' + icon("play") + "启动</a>" +
           '<a class="btn btn-ghost" href="' + (game.path ? esc(fileUrl(game.path)) : "#") + '">' + icon("folder") + "位置</a>" +
           '<button class="icon-btn info-btn" data-action="info" data-id="' + esc(game.id) + '" aria-label="详情" title="详情">' + icon("info") + "</button>" +
         "</div>" +
@@ -1269,7 +1270,7 @@ function fillModal(game) {
   }
 
   document.getElementById("modal-warning").hidden = !missing;
-  document.getElementById("modal-launch").href = game.launchUri || "#";
+  document.getElementById("modal-launch").href = game.launchScript || game.launchUri || "#";
   document.getElementById("modal-folder").href = game.path ? fileUrl(game.path) : "#";
   const favBtn = document.getElementById("modal-fav");
   const favLabel = document.getElementById("modal-fav-label");
