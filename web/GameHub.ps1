@@ -164,6 +164,96 @@ function Get-BattleNetCover {
     return $null
 }
 
+function Find-BattleNetClientPath {
+    try {
+        $processPath = Get-CimInstance Win32_Process -Filter "Name='Battle.net.exe'" -ErrorAction Stop |
+            Select-Object -First 1 -ExpandProperty ExecutablePath
+        if ($processPath -and (Test-Path -LiteralPath $processPath)) {
+            return [string]$processPath
+        }
+    } catch {
+        # fall through to common install paths
+    }
+
+    $candidates = @(
+        'E:\Battle.net\Battle.net.exe',
+        'C:\Program Files (x86)\Battle.net\Battle.net.exe',
+        'C:\Program Files\Battle.net\Battle.net.exe'
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate) {
+            return $candidate
+        }
+    }
+
+    foreach ($key in @(
+        'HKLM:\SOFTWARE\WOW6432Node\Blizzard Entertainment\Battle.net',
+        'HKLM:\SOFTWARE\Blizzard Entertainment\Battle.net',
+        'HKCU:\SOFTWARE\Blizzard Entertainment\Battle.net'
+    )) {
+        try {
+            $installPath = (Get-ItemProperty -LiteralPath $key -ErrorAction Stop).InstallPath
+        } catch {
+            $installPath = $null
+        }
+        if ($installPath) {
+            $candidate = Join-Path $installPath 'Battle.net.exe'
+            if (Test-Path -LiteralPath $candidate) {
+                return $candidate
+            }
+        }
+    }
+
+    return $null
+}
+
+$battleNetLauncher = @{
+    'hsb' = @{ Uid = 'hs_beta'; Exe = 'Hearthstone.exe' }
+    'pro' = @{ Uid = 'prometheus'; Exe = '_retail_\Overwatch.exe' }
+    'wow' = @{ Uid = 'wow'; Exe = '_retail_\WoW.exe' }
+    'wow_classic' = @{ Uid = 'wow_classic'; Exe = '_classic_\WoWClassic.exe' }
+}
+
+function Write-BattleNetLauncher {
+    param(
+        [string]$ExecutablePath,
+        [string]$ClientPath,
+        [string]$Uid,
+        [string]$GamePath,
+        [string]$Name
+    )
+
+    if (-not $Name) {
+        $Name = $Uid
+    }
+    if (-not $Uid) {
+        return $null
+    }
+    $name = 'launch_battlenet_' + ($Name -replace '[^a-zA-Z0-9]+', '_') + '.cmd'
+    $out = Join-Path $root $name
+
+    if ($ExecutablePath -and (Test-Path -LiteralPath $ExecutablePath)) {
+        $escapedExe = $ExecutablePath.Replace('"', '""')
+        $content = '@echo off' + "`r`n" +
+            'start "" "' + $escapedExe + '" -launcherlogin -uid ' + $Uid + "`r`n"
+        [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
+        return $name
+    }
+
+    if (-not $ClientPath) {
+        return $null
+    }
+    $escapedClient = $ClientPath.Replace('"', '""')
+    $gamePathArg = ''
+    if ($GamePath) {
+        $gamePathArg = ' --gamepath="' + $GamePath.Replace('"', '""') + '"'
+    }
+    $content = '@echo off' + "`r`n" +
+        'start "" "' + $escapedClient + '" --game="' + $Uid + '"' + $gamePathArg + "`r`n"
+    [System.IO.File]::WriteAllText($out, $content, (New-Object System.Text.UTF8Encoding($false)))
+    return $name
+}
+
 $epicSlugByNamespace = @{
     '77f2b98e2cef40c8a7437518bf420e47' = 'cyberpunk-2077'
     'e97659b501af4e3981d5430dad170911' = 'hogwarts-legacy'
@@ -302,9 +392,13 @@ function New-GameCardHtml {
     $escapedPath = [System.Net.WebUtility]::HtmlEncode($pathText)
     $escapedBadge = [System.Net.WebUtility]::HtmlEncode($badgeText)
     $escapedLaunch = [System.Net.WebUtility]::HtmlEncode([string]$Game.launchUri)
+    $escapedLaunchScript = [System.Net.WebUtility]::HtmlEncode([string]$Game.launchScript)
     $escapedLocation = [System.Net.WebUtility]::HtmlEncode($locationHref)
     $escapedSize = [System.Net.WebUtility]::HtmlEncode($sizeText)
     $escapedPlayed = [System.Net.WebUtility]::HtmlEncode($playedText)
+    if (-not $escapedLaunchScript) {
+        $escapedLaunchScript = '#'
+    }
 
     return @"
 <article class="card platform-$($Game.platform)">
@@ -317,7 +411,7 @@ function New-GameCardHtml {
     <p class="card-path" title="$escapedPath">$escapedPath</p>
     <div class="card-meta"><span>$escapedSize</span><span>$escapedPlayed</span></div>
     <div class="card-actions">
-      <a class="btn btn-primary" href="$escapedLaunch">启动</a>
+      <a class="btn btn-primary" href="$escapedLaunchScript">启动</a>
       <a class="btn btn-ghost" href="$escapedLocation">位置</a>
     </div>
   </div>
@@ -497,6 +591,7 @@ $battleNetGames = @()
 $aggregatePath = 'C:\ProgramData\Battle.net\Agent\aggregate.json'
 if (Test-Path -LiteralPath $aggregatePath) {
     $aggregate = Get-Content -LiteralPath $aggregatePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $battleNetClientPath = Find-BattleNetClientPath
     foreach ($product in @($aggregate.installed)) {
         if (-not $product.product_id) {
             continue
@@ -539,6 +634,27 @@ if (Test-Path -LiteralPath $aggregatePath) {
         if (-not $launchUri) {
             $launchUri = 'battlenet://game/' + $product.product_id
         }
+        $launchCommand = ''
+        $launchScript = $null
+        $entry = $battleNetLauncher[$product.product_id]
+        $launchUid = if ($entry) { $entry.Uid } else { $product.product_id }
+        $gameExe = $null
+        if ($entry -and $gamePath) {
+            $candidateExe = Join-Path $gamePath $entry.Exe
+            if (Test-Path -LiteralPath $candidateExe) {
+                $gameExe = $candidateExe
+            }
+        }
+        if ($gameExe) {
+            $launchCommand = '"' + $gameExe + '" -launcherlogin -uid ' + $launchUid
+            $launchScript = Write-BattleNetLauncher -ExecutablePath $gameExe -Uid $launchUid -Name $product.product_id
+        } elseif ($battleNetClientPath) {
+            $launchCommand = '"' + $battleNetClientPath + '" --game="' + $launchUid + '"'
+            if ($gamePath) {
+                $launchCommand += ' --gamepath="' + $gamePath + '"'
+            }
+            $launchScript = Write-BattleNetLauncher -ClientPath $battleNetClientPath -Uid $launchUid -GamePath $gamePath -Name $product.product_id
+        }
 
         $battleNetGames += [PSCustomObject]@{
             id         = 'battlenet-' + $product.product_id
@@ -553,6 +669,8 @@ if (Test-Path -LiteralPath $aggregatePath) {
                 $false
             }
             launchUri  = $launchUri
+            launchCommand = $launchCommand
+            launchScript = $launchScript
             lastPlayed = $lastPlayed
             cover      = $cover
             note       = $product.product_id

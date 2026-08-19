@@ -28,7 +28,7 @@ GameHub 是一个 Windows 本地游戏仓库，把 Steam、Epic Games、Battle.n
 | --- | --- | --- |
 | Steam | 所有库目录下的 `steamapps/appmanifest_*.acf` | `steam://rungameid/<appid>` |
 | Epic Games | `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests\*.item` | `com.epicgames.launcher://apps/...` |
-| Battle.net | `C:\ProgramData\Battle.net\Agent\aggregate.json` | `battlenet://game/<product_id>` |
+| Battle.net | `C:\ProgramData\Battle.net\Agent\aggregate.json` | 直接启动游戏本体 `-launcherlogin -uid <uid>` |
 
 ## 快速开始
 
@@ -104,6 +104,10 @@ GameHub/
 ### 卡片显示“路径缺失”
 
 说明游戏清单还在，但安装目录已经被移动或删除。检查该游戏的安装路径，或把游戏重新装回对应位置后重新扫描。
+
+### 战网游戏点“启动”只打开了战网客户端
+
+旧版通过 `battlenet://game/<product_id>` 协议启动，Windows 上该协议只负责唤起客户端。现在会根据游戏目录直接启动本体执行文件（如 `Hearthstone.exe -launcherlogin -uid hs_beta`），找不到本体时才回退到 `Battle.net.exe --game=<uid> --gamepath=<目录>`。Web 版会随扫描生成 `launch_battlenet_*.cmd` 启动器，点击后同样直启游戏。
 
 ### 某个游戏没有封面
 
