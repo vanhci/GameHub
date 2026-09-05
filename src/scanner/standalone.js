@@ -33,7 +33,10 @@ function searchTitle(folderName) {
 async function findStoreCover(title, coverDir, slug) {
   const output = path.join(coverDir, slug + '.jpg');
   if (fileExists(output)) return path.basename(output);
-  if (!shouldRetryCover(coverDir, slug)) return null;
+  // The v2 key lets previously cached failures retry with the high-resolution
+  // screenshot fallback below.
+  const retryKey = slug + '_store-v2';
+  if (!shouldRetryCover(coverDir, retryKey)) return null;
   try {
     const query = encodeURIComponent(searchTitle(title));
     const response = await fetch(
@@ -54,10 +57,26 @@ async function findStoreCover(title, coverDir, slug) {
         return path.basename(output);
       }
     }
+    // Newer Steam store assets use hashed URLs, so the legacy library image
+    // URL is not always available. The first full-resolution store screenshot
+    // is a reliable, high-quality wide fallback.
+    const detailResponse = await fetch(
+      'https://store.steampowered.com/api/appdetails?appids=' + match.id + '&l=schinese&cc=cn',
+      { headers: { 'User-Agent': 'GameHub' } }
+    );
+    if (detailResponse.ok) {
+      const details = await detailResponse.json();
+      const app = details[String(match.id)] && details[String(match.id)].data;
+      const screenshot = app && Array.isArray(app.screenshots) && app.screenshots[0];
+      if (screenshot && screenshot.path_full && await downloadCover(screenshot.path_full, output)) {
+        clearCoverFailure(coverDir, retryKey);
+        return path.basename(output);
+      }
+    }
   } catch (err) {
     // The cover is optional; use the executable icon if the store is offline.
   }
-  markCoverFailure(coverDir, slug);
+  markCoverFailure(coverDir, retryKey);
   return null;
 }
 
