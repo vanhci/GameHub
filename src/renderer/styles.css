@@ -412,9 +412,10 @@ button {
 }
 
 .cover img.cover-wide {
-  object-fit: contain;
-  padding: 10% 8%;
-  background: linear-gradient(180deg, #101827, #0b0f16 55%, #0d1420);
+  /* Store screenshots are often landscape; crop them to the same portrait
+     card ratio so they read as artwork instead of a small letterboxed strip. */
+  object-fit: cover;
+  object-position: center;
 }
 
 @media (hover: hover) {

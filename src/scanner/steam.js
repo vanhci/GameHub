@@ -89,6 +89,36 @@ function findCachedCover(coverDir, slug) {
   return null;
 }
 
+async function fetchSteamStoreScreenshot(appId, coverDir, slug) {
+  const output = path.join(coverDir, slug + '_hd.jpg');
+  if (fileExists(output)) {
+    return output;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let payload;
+    try {
+      const response = await fetch(
+        'https://store.steampowered.com/api/appdetails?appids=' + appId + '&l=schinese&cc=cn',
+        { headers: { 'User-Agent': 'GameHub' }, signal: controller.signal }
+      );
+      if (!response.ok) return null;
+      payload = await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = payload[String(appId)] && payload[String(appId)].data;
+    const screenshot = data && Array.isArray(data.screenshots) && data.screenshots[0];
+    if (screenshot && screenshot.path_full && await downloadCover(screenshot.path_full, output)) {
+      return output;
+    }
+  } catch (err) {
+    // A high-resolution screenshot is an optional fallback.
+  }
+  return null;
+}
+
 async function fetchSteamCommunityCapsule(appId, coverDir, slug) {
   const out = path.join(coverDir, slug + '.jpg');
   if (fileExists(out)) {
@@ -135,6 +165,12 @@ async function ensureCoverForApp(appId, install, coverDir, slug) {
   const local = findCoverForApp(appId, install, coverDir, slug);
   if (local) {
     return { cover: local, wide: false };
+  }
+  // Some Steam titles do not publish a portrait library asset. Prefer a full
+  // store screenshot over their tiny 231x87 capsule in that case.
+  const screenshot = await fetchSteamStoreScreenshot(appId, coverDir, slug);
+  if (screenshot) {
+    return { cover: path.basename(screenshot), wide: true };
   }
   const cached = findCachedCover(coverDir, slug);
   if (cached) {
