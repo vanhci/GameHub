@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow, ipcMain, shell, Menu, protocol, net } = require('electron');
-const { exec } = require('child_process');
+const { exec, spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 const { scanGames } = require('./src/scanner');
 
@@ -94,10 +94,19 @@ ipcMain.handle('gamehub:scan', async () => {
 ipcMain.handle('gamehub:launch', async (event, payload) => {
   const uri = typeof payload === 'string' ? payload : (payload && payload.uri);
   const command = payload && typeof payload === 'object' ? payload.command : '';
-  if (!uri && !command) {
+  const executable = payload && typeof payload === 'object' ? payload.executable : '';
+  if (!uri && !command && !executable) {
     return { ok: false, error: 'empty launch target' };
   }
   try {
+    if (executable) {
+      if (!path.isAbsolute(executable) || !fs.existsSync(executable)) {
+        return { ok: false, error: 'executable not found' };
+      }
+      const child = spawn(executable, [], { detached: true, windowsHide: true, stdio: 'ignore' });
+      child.unref();
+      return { ok: true };
+    }
     if (command) {
       const child = exec(command, {
         windowsHide: true

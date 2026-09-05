@@ -11,6 +11,7 @@
   --steam: #5aa9e6;
   --epic: #ff5c52;
   --bnet: #27b7ff;
+  --local: #9f7aea;
   --danger: #e5534b;
   --radius: 8px;
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
@@ -268,6 +269,10 @@ button {
   background: var(--bnet);
 }
 
+.dot.local {
+  background: var(--local);
+}
+
 .toolbar select {
   height: 38px;
   padding: 0 30px 0 12px;
@@ -441,6 +446,10 @@ button {
   background: linear-gradient(145deg, #173643, #0c1e26);
 }
 
+.cover-fallback.local {
+  background: linear-gradient(145deg, #33254d, #191426);
+}
+
 .badge {
   position: absolute;
   top: 10px;
@@ -475,6 +484,10 @@ button {
 
 .card.platform-battlenet .badge::before {
   background: var(--bnet);
+}
+
+.card.platform-local .badge::before {
+  background: var(--local);
 }
 
 .missing-flag {

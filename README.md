@@ -4,7 +4,7 @@
 
 # GameHub
 
-GameHub 是一个 Windows 本地游戏库，把 Steam、Epic Games、Battle.net 已经安装到本机的游戏集中到一个入口。它不接账号、不读云库、不上传任何数据，只负责把本地已经存在的游戏找出来，给你一个统一好看的管理界面。
+GameHub 是一个 Windows 本地游戏库，把 Steam、Epic Games、Battle.net 以及 `E:\Games` / `D:\Games` 中独立安装的游戏集中到一个入口。它不接账号、不读云库、不上传任何数据，只负责把本地已经存在的游戏找出来，给你一个统一好看的管理界面。
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078d4)

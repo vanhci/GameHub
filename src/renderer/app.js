@@ -3,7 +3,8 @@ const FAV_KEY = "gamehub:favorites";
 const platformLabel = {
   steam: "Steam",
   epic: "Epic",
-  battlenet: "战网"
+  battlenet: "战网",
+  local: "本地"
 };
 
 let data = null;
@@ -175,7 +176,7 @@ function renderSummary() {
     : "-";
 
   summary.innerHTML = "";
-  for (const id of ["steam", "epic", "battlenet"]) {
+  for (const id of ["steam", "epic", "battlenet", "local"]) {
     const games = all.filter(g => g.platform === id);
     const size = games.reduce((sum, g) => sum + (g.size || 0), 0);
     const item = document.createElement("span");
@@ -349,7 +350,8 @@ grid.addEventListener("click", async e => {
   if (btn.dataset.action === "launch") {
     const result = await api.launch({
       uri: btn.dataset.uri,
-      command: btn.dataset.command || ""
+      command: btn.dataset.command || "",
+      executable: (data && data.games.find(g => g.id === btn.closest(".card").dataset.id) || {}).executable || ""
     });
     showToast(result && result.ok ? "已交给平台启动" : "操作失败");
     return;
@@ -387,7 +389,8 @@ document.getElementById("modal-launch").addEventListener("click", () => {
   if (currentGame) {
     api.launch({
       uri: currentGame.launchUri,
-      command: currentGame.launchCommand || ""
+      command: currentGame.launchCommand || "",
+      executable: currentGame.executable || ""
     }).then(result => {
       showToast(result && result.ok ? "已交给平台启动" : "操作失败");
     });
